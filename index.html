@@ -23,21 +23,37 @@ aside{background:#f4f3e7;color:#504e32}.tag{color:#68622f}h1{margin-top:16px}
 input[type=datetime-local]{max-width:100%;appearance:none;min-height:44px}
 #entry label{margin:10px 0}#error{color:#8f3423}#entry details{border-top:1px solid #e8e4d8}
 [hidden]{display:none!important}.item span{min-width:0}button:disabled{opacity:.55}
-.actions button{flex:1;font-size:16px;min-height:50px;padding:8px 2px}
-#options{background:#ffffffa8;padding:0 14px;border:1px solid #e6e3d6;border-radius:14px}
-#options nav{padding-bottom:10px}.book{display:block;margin:14px auto 0;background:none;border:0;text-decoration:underline}
-h1{font-size:clamp(26px,7vw,36px)}.art{height:clamp(160px,43vw,245px)}
+.actions button{flex:1;font-size:16px;min-height:50px;padding:8px 2px;border-radius:26px}
+.brand{margin-bottom:0}strong{font-size:clamp(34px,9vw,50px)}
+#options{margin:0;flex:1}#options>summary,.book{padding:12px 4px;font-size:14px;color:#425e50}
+#options[open]{flex-basis:100%}#options[open]~.book{display:none}
+.book{background:none;border:0}.tools{margin:6px 0 0}
+.idea{margin:0;position:relative;box-shadow:0 10px 32px #49351d0e}
+.idea .art{height:clamp(190px,56vw,325px)}
+.idea h2{font-size:clamp(28px,8vw,38px)}
+.idea section{padding:18px 20px 10px}
+.idea aside{margin:13px 0 4px;border-left:3px solid #9a9b70;padding:10px 14px;border-radius:0 10px 10px 0}
+.idea .tag{font-weight:500;font-size:13px;margin:6px 0}
+.idea details{margin:0}.idea summary{font-size:14px}
+.badge{position:absolute;top:12px;left:12px;background:#fffdf3ed;padding:4px 10px;border-radius:24px;color:#415749;font-size:12px}
+.idea .row button{flex:0 0 auto;padding:10px 14px;background:#edf3ee;border:none;color:#215741}
+.idea .row{margin-top:7px}
+#msg:empty,#match:empty{display:none}
+#entry{margin-top:15px;padding-top:6px}
+#entry label{font-size:15px}#entry input,#entry textarea,#entry select{font-size:16px}
+#entry summary{font-size:15px}
+@media(max-width:360px){.actions button{font-size:14px}.idea section{padding:14px}}
 </style></head><body>
 <header inert><div class="brand"><strong>Tisch<i>zeit</i></strong></div>
-<div class="actions"><button id="suggest" onclick="home()">Vorschlag</button><button id="capture" onclick="edit()">＋ Neu aufnehmen</button></div></header>
-<p id="msg" role="status"></p><main></main><footer>Fotos & Einträge nur in diesem Browser · Keine Sicherung<br>Wortvergleich ohne KI · Zutaten selbst prüfen</footer>
+<div class="actions"><button id="suggest" onclick="home(true)"><span aria-hidden="true">↻ </span>Vorschlag</button><button id="capture" onclick="edit()">＋ Neu aufnehmen</button></div></header>
+<p id="msg" role="status"></p><main></main>
 <script>
 const main=document.querySelector('main'), $=id=>document.getElementById(id)
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const key=s=>s.trim().replace(/\s+/g,' ').toLocaleLowerCase('de')
 const local=d=>new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,16)
 const date=s=>new Date(s).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'})
-let dishes=[],group=[],profiles=[],today='' ,veg=false,pos=0
+let dishes=[],group=[],profiles=[],today='' ,veg=false
 const examples=[
  ['Schnitzel mit Kartoffeln','Schwein, Kartoffeln, Ei, Semmelbrösel, Zitrone','Fleisch','Die Panade nur leicht andrücken. Zitrone erst am Tisch dazugeben.',24,'liebt','Mia fand die knusprige Panade super.'],
  ['Tomatenspaghetti','Spaghetti, Tomaten, Basilikum, Olivenöl','Vegetarisch','Etwas Nudelwasser für die Sauce aufheben.',14,'mag','Bitte mit extra Basilikum.'],
@@ -75,7 +91,6 @@ const last=d=>d.events[0], note=d=>d.events.find(e=>e.note)?.note
 let db, urls=[],mine=[],withExamples=true
 function refresh(){
  dishes=[...mine,...(withExamples?examples.filter(x=>!mine.some(y=>key(y.name)===key(x.name))):[])]
- pos=0
 }
 function show(html){
  $('suggest').classList.toggle('primary',!html.includes('id="entry"'))
@@ -129,23 +144,47 @@ function choices(){
  .sort((a,b)=>a.opposed-b.opposed||a.recent-b.recent||b.fans-a.fans||b.score-a.score||last(a.d).time.localeCompare(last(b.d).time))
 }
 function card(d){return '<h2>'+esc(d.name)+'</h2><p><small>'+d.type+' · '+d.events.length+'× gekocht · zuletzt '+date(last(d).time)+'</small></p>'+(note(d)?'<aside><b>Fürs nächste Mal</b>'+esc(note(d))+'</aside>':'') }
-function home(){
- let c=choices(),v=c[pos%c.length]
- show(`<h1>Was kochen wir heute?</h1><details id="options"><summary>Optionen${veg||group.length||today?' · Filter aktiv':''}</summary><nav><button aria-pressed="${veg}" class="${veg?'on':''}" onclick="veg=!veg;pos=0;home()">${veg?'✓ ':''}Vegetarisch</button><button onclick="people()" class="${group.length?'on':''}">${group.length?esc(group.map(p=>p.name).join(', ')):'Wer isst mit?'}</button><button onclick="day()" class="${today?'on':''}">${today?'Ohne '+esc(today):'+ Heute ohne …'}</button></nav>
+// Durchlauf pro Auswahl. Den zuletzt gezeigten Namen auch beim Filterwechsel meiden.
+const rotationKey='tischzeit-vorschlag-v1'
+let rotation={seen:[]}
+try{
+ const saved=JSON.parse(localStorage.getItem(rotationKey))
+ if(Array.isArray(saved?.seen))rotation=saved
+}catch{}
+function pick(c,advance){
+ if(!c.length)return
+ const id=v=>key(v.d.name)
+ const pool=JSON.stringify(c.map(id))
+ if(!advance&&rotation.pool===pool){
+  const current=c.find(v=>id(v)===rotation.last)
+  if(current)return current
+ }
+ const seen=new Set(rotation.pool===pool?rotation.seen:[])
+ const available=c.filter(v=>c.length===1||id(v)!==rotation.last)
+ let next=available.find(v=>!seen.has(id(v)))
+ if(!next){seen.clear();next=available[0]}
+ seen.add(id(next))
+ rotation={pool,last:id(next),seen:[...seen]}
+ try{localStorage.setItem(rotationKey,JSON.stringify(rotation))}catch{}
+ return next
+}
+function home(advance=false){
+ const c=choices(),v=pick(c,advance)
+ show(`<div class="row tools"><details id="options"><summary>Optionen${veg||group.length||today?' · Filter aktiv':''}</summary><nav><button aria-pressed="${veg}" class="${veg?'on':''}" onclick="veg=!veg;home(true)">${veg?'✓ ':''}Vegetarisch</button><button onclick="people()" class="${group.length?'on':''}">${group.length?esc(group.map(p=>p.name).join(', ')):'Wer isst mit?'}</button><button onclick="day()" class="${today?'on':''}">${today?'Ohne '+esc(today):'+ Heute ohne …'}</button></nav>
  ${group.some(p=>p.avoid||p.dislike||p.like||p.memo)?'<details><summary>Essenswünsche am Tisch</summary>'+group.map(p=>'<p><b>'+esc(p.name)+'</b> '+esc(summary(p))+'</p>').join('')+'</details>':''}
  ${dishes.length>c.length?'<details><summary>Ausgeschlossen ('+(dishes.length-c.length)+')</summary>'+dishes.map(evaluate).filter(v=>v.blocked.length).map(v=>'<p><b>'+esc(v.d.name)+'</b> · '+esc(v.blocked.join(', '))+'</p>').join('')+'</details>':''}
- <label><input type="checkbox" ${withExamples?'checked':''} onchange="withExamples=this.checked;refresh();home()">Beispielgerichte einbeziehen</label>
- <details><summary>Wie wird ausgewählt?</summary>Feste Ausschlüsse gelten für alle. Danach zählen möglichst wenige Abneigungen, Abwechslung nach den letzten drei Tagen und die Zahl der Fans. Bei Gleichstand entscheiden Vorlieben und der letzte Kochtermin.</details></details>
-  ${v?editableCard(v,c.length):'<p>Kein passendes Gericht. Prüfe die Optionen oder nimm ein Gericht auf.</p>'}
-<button class="book" onclick="list()">Mein Kochbuch (${mine.length})</button>`)
+ <label><input type="checkbox" ${withExamples?'checked':''} onchange="withExamples=this.checked;refresh();home(true)">Beispielgerichte einbeziehen</label>
+ <small>Zutaten selbst prüfen · Daten nur in diesem Browser</small></details>
+ <button class="book" onclick="list()">Kochbuch (${mine.length})</button></div>
+ ${v?editableCard(v,c.length):'<p>Kein Treffer. Optionen ändern oder Gericht aufnehmen.</p>'}`)
 }
 function day(){
  show(`<h1>Was lassen wir weg?</h1><form id="filter"><label>Nur heute ohne<input id="omit" value="${esc(today)}" placeholder="Zwiebeln, Fisch"></label>
  <nav>${['Zwiebeln','Fisch','Fleisch','Knoblauch','Sahne','Ei'].map(t=>'<button type="button" onclick="toggle(this)">'+t+'</button>').join('')}</nav>
- <p><small>Zutaten antippen oder mit Kommas trennen. Der Wortvergleich erfasst nicht alle Varianten.</small></p>
- <div class="row"><button type="button" onclick="today='';pos=0;home()">Zurücksetzen</button><button class="primary">Vorschlagen</button></div></form>`)
+ <p><small>Zutaten mit Kommas trennen.</small></p>
+ <div class="row"><button type="button" onclick="today='';home()">Zurücksetzen</button><button class="primary">Vorschlagen</button></div></form>`)
  mark()
- $('filter').onsubmit=e=>{e.preventDefault();today=$('omit').value.trim();pos=0;home()}
+ $('filter').onsubmit=e=>{e.preventDefault();today=$('omit').value.trim();home(true)}
  $('omit').oninput=mark
 }
 function mark(){document.querySelectorAll('#filter nav button').forEach(b=>b.classList.toggle('on',terms($('omit').value).includes(key(b.textContent))))}
@@ -154,13 +193,17 @@ function toggle(b){
  $('omit').value=(values.includes(t)?values.filter(v=>v!==t):[...values,t]).join(', ')
  mark()
 }
-function editableCard({d,i,likes,warnings,recent},n){
- const k=pos%n,reason=[...warnings,...likes]
- if(recent)reason.push('In den letzten drei Tagen gekocht')
- if(!reason.length)reason.push('Zuletzt vor '+Math.round((Date.now()-new Date(last(d).time))/86400000)+' Tagen gekocht')
- return `<article>${picture(d.events.find(e=>e.photo)||last(d))}<section><div class="tag">${examples.includes(d)?"Beispiel · ":""}${esc(reason.join(' · '))}</div>${card(d)}
- <div class="row"><small>Idee ${k+1} von ${n}</small>${n>1?'<button class="primary" onclick="pos++;home()">'+(k===n-1?'Zur ersten Idee':'Andere Idee ↻')+'</button>':''}</div>
- <button style="width:100%;margin-top:12px" onclick="edit(${i})">Dieses Gericht aufnehmen</button><details><summary>Zutaten & Rückmeldungen</summary>${esc(d.ingredients)}${feedback(d)}</details></section></article>`
+function editableCard({d,i,likes,warnings},n){
+ const reason=[...warnings,...likes]
+ if(n===1)reason.push('Nur ein passendes Gericht')
+ const info=[d.type==='Unklar'?'':d.type,d.ingredients].filter(Boolean).map(esc).join(' · ')
+ return `<article class="idea" aria-live="polite">${picture(d.events.find(e=>e.photo)||last(d))}
+ ${examples.includes(d)?'<span class="badge">Beispiel</span>':''}
+ <section><h2>${esc(d.name)}</h2>
+ ${reason.length?'<div class="tag">'+esc(reason.join(' · '))+'</div>':''}
+ ${note(d)?'<aside>'+esc(note(d))+'</aside>':''}
+ <div class="row"><details><summary>Details</summary>${info}<p><small>${d.events.length}× gekocht · ${date(last(d).time)}</small></p>${feedback(d)}</details>
+ <button onclick="edit(${i})">Heute gekocht</button></div></section></article>`
 }
 function feedback(d){return d.events.filter(e=>e.rating||e.comment).map(e=>'<p>'+esc(e.person)+' · '+esc(e.comment||e.rating)+'</p>').join('')}
 const storageKey='tischzeit-demo-personen-v1'
@@ -185,12 +228,12 @@ function profile(p={}){
  <label>Hinweis · nur zur Erinnerung<input class="memo" placeholder="Sauce separat servieren" value="${esc(p.memo)}"></label></details></fieldset>`
 }
 function people(){
- show(`<h1>Wer isst mit?</h1><form id="guests"><small>Mia und Ben sind Beispielpersonen. Tippe auf einen Namen, um die Person auszuwählen.</small>
+ show(`<h1>Wer isst mit?</h1><form id="guests"><small>Mia und Ben sind Beispiele.</small>
  <label>Nur heute weglassen<input id="today" value="${esc(today)}" placeholder="z. B. Knoblauch, Fisch"></label>
- <small>Zutaten durch Kommas trennen. Der Wortvergleich kennt nur einige Varianten. Bitte Zutaten selbst prüfen.</small>
+ <small>Zutaten mit Kommas trennen.</small>
  <div id="rows">${known().map(profile).join('')}${profile()}</div>
  <button type="button" onclick="$('rows').insertAdjacentHTML('beforeend',profile())">＋ Weitere Person</button>
- <p><small>Neue Personen essen heute mit. Die Wünsche bleiben auf diesem Gerät gespeichert. Die Auswahl gilt bis zum Neuladen.</small></p>
+ <p><small>Neue Personen sind heute dabei.</small></p>
  <p id="issue" role="alert"></p><div class="row"><button type="button" onclick="home()">Zurück</button><button class="primary">Vorschlagen</button></div></form>`)
 
  $('guests').onsubmit=e=>{
@@ -205,29 +248,29 @@ function people(){
    if(row.querySelector('.active')?.checked??true)selected.push(p)
   }
   try{localStorage.setItem(storageKey,JSON.stringify(next))}catch{return $('issue').textContent='Profile konnten nicht gespeichert werden.'}
-  profiles=next;group=selected;today=$('today').value.trim();pos=0;home()
+  profiles=next;group=selected;today=$('today').value.trim();home(true)
  }
 }
 
 function list(){
- show('<h1>Mein Kochbuch</h1>'+(mine.length?mine.map((d,i)=>`<button class="item" onclick="detail(${i})">${picture(d.events.find(e=>e.photo)||last(d))}<span>${esc(d.name)}<br><small>${d.events.length}× gekocht · ${date(last(d).time)}</small></span>›</button>`).join(''):'<p>Hier erscheinen deine eigenen Gerichte. Tippe auf „Neu aufnehmen“, um das erste anzulegen.</p>'))
+ show('<h1>Mein Kochbuch</h1>'+(mine.length?mine.map((d,i)=>`<button class="item" onclick="detail(${i})">${picture(d.events.find(e=>e.photo)||last(d))}<span>${esc(d.name)}<br><small>${d.events.length}× gekocht · ${date(last(d).time)}</small></span>›</button>`).join(''):'<p>Noch keine eigenen Gerichte.</p>'))
 }
 function detail(i,saved=false){
  const d=dishes[i]
  show(`<article><section>${saved?'<div role="status" class="tag">✓ Im Kochbuch gespeichert</div>':''}${card(d)}<p>${esc(d.ingredients)}</p>
- <div class="row"><button onclick="edit(${i})">Wieder gekocht</button><button onclick="home()">Vorschläge</button></div></section>
+ <div class="row"><button onclick="edit(${i})">Wieder gekocht</button><button onclick="home(true)">Vorschläge</button></div></section>
  ${d.events.map(e=>picture(e)+'<section><b>'+date(e.time)+'</b><p>'+esc(e.note)+'</p>'+feedback({events:[e]})+'</section>').join('')}</article>`)
 }
 function edit(i){
  if(!db){$('msg').textContent='Speicherung gesperrt. Bitte Browser-Einstellungen prüfen.';return}
- show(`<h1>Was hast du gekocht?</h1><form id="entry">
- <label>Was gibt es heute?<input required id="title" list="meals" placeholder="z. B. Kartoffelgratin" autocomplete="off"></label>
+ show(`<form id="entry">
+ <label>Gericht<input required id="title" list="meals" placeholder="z. B. Kartoffelgratin" autocomplete="off"></label>
  <datalist id="meals">${dishes.map(d=>'<option value="'+esc(d.name)+'">').join('')}</datalist>
  <small id="match"></small>
- <label>Foto aufnehmen oder auswählen<input id="photo" type="file" accept="image/*"></label>
+ <label>Foto<input id="photo" type="file" accept="image/*"></label>
  <img hidden id="preview" alt="Ausgewähltes Foto">
- <label>Fürs nächste Mal<input id="note" placeholder="Optionaler Kochhinweis"></label>
- <label>Datum und Uhrzeit<input required id="time" type="datetime-local" value="${local(new Date())}"></label>
+ <label>Fürs nächste Mal<input id="note" placeholder="Notiz"></label>
+ <label>Zeitpunkt<input required id="time" type="datetime-local" value="${local(new Date())}"></label>
  <details><summary>Zutaten & Ernährung</summary>
  <label>Zutaten<textarea id="ingredients" placeholder="Mit Kommas trennen"></textarea></label>
  <label><input type="checkbox" id="checked">Zutatenliste geprüft</label>
@@ -247,8 +290,8 @@ function edit(i){
   if(!edited){
    $('ingredients').value=d?.ingredients||'';$('checked').checked=mine.includes(d)&&!!d?.checked;$('type').value=d?.type||'Unklar'
   }
-  $('match').textContent=mine.includes(d)?'Neuer Kochtermin im vorhandenen Gericht.':d?'Beispiel als eigenes Gericht übernehmen. Bitte Zutaten prüfen.':'Neues Gericht im Kochbuch'
-  $('note').placeholder=mine.includes(d)&&note(d)?note(d):'Optionaler Kochhinweis'
+  $('match').textContent=mine.includes(d)?'Schon im Kochbuch':d?'Beispiel · Zutaten prüfen':''
+  $('note').placeholder=mine.includes(d)&&note(d)?note(d):'Notiz'
  }
  $('title').value=dishes[i]?.name||'';$('title').oninput()
  $('photo').onchange=()=>{
@@ -295,7 +338,7 @@ async function compress(file){
   return await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(),'image/jpeg',.84))
  }finally{URL.revokeObjectURL(url)}
 }
-function fallback(){db=null;$('msg').textContent='Lokale Datenbank nicht verfügbar. Nur Vorschau möglich.';refresh();home()}
+function fallback(){db=null;$('msg').textContent='Lokale Datenbank nicht verfügbar. Nur Vorschau möglich.';refresh();home(true)}
 try{
  const req=indexedDB.open('tischzeit-kochbuch',1)
  req.onupgradeneeded=()=>{req.result.createObjectStore('dishes');req.result.createObjectStore('photos')}
@@ -304,7 +347,7 @@ try{
   db=req.result
   const read=db.transaction('dishes').objectStore('dishes').getAll()
   read.onerror=fallback
-  read.onsuccess=()=>{mine=read.result.sort((a,b)=>last(b).time.localeCompare(last(a).time));withExamples=!mine.length;refresh();home()}
+  read.onsuccess=()=>{mine=read.result.sort((a,b)=>last(b).time.localeCompare(last(a).time));withExamples=!mine.length;refresh();home(true)}
  }
 }catch{fallback()}
 </script></body></html>
