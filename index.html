@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tischzeit · Was kochen wir heute?</title><meta name="theme-color" content="#faf7ef"><meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:20px 16px 42px;max-width:620px;background:#faf7ef;color:#223f34;font:16px/1.45 system-ui}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+header{border-bottom:1px solid #dedcd0;padding-bottom:14px}strong,h1,h2{font-family:Georgia,serif;letter-spacing:-.04em}strong{font-size:26px}strong i{color:#c75433}h1{font-size:clamp(29px,7vw,39px);margin:22px 0 12px}h2{font-size:29px;margin:0;line-height:1.15}
+button,input,select,textarea{font:inherit;color:inherit;border:1px solid #d5d9ce;border-radius:13px;background:white;padding:11px;width:100%;min-width:0}button{cursor:pointer;width:auto;font-size:15px;font-weight:600;min-height:44px}button:hover{border-color:#245442}button.on,.primary{background:#215741;color:white;border-color:#215741}nav{justify-content:flex-start}nav button{border-radius:24px;padding:9px 13px}article,form{margin-top:16px;border-radius:24px;background:white;overflow:hidden;box-shadow:0 6px 26px #49351d0e;border:1px solid #e8e4d8}
+section,form{padding:18px}small,footer{font-size:13px;color:#626d62}footer{text-align:center;margin-top:22px}.art{width:100%;height:clamp(183px,47vw,260px);display:block;object-fit:cover}.tag{color:#a44927;font-weight:650;font-size:14px;margin-bottom:6px}aside{background:#fff0cd;border-radius:12px;padding:12px 14px;margin:16px 0;color:#69421d;white-space:pre-wrap}aside b{display:block;font-size:13px;margin-bottom:4px}p{margin:8px 0}.row button{flex:1}label{display:block;margin:14px 0;font-weight:600}input,textarea,select{display:block;margin-top:5px;font-weight:400}summary{cursor:pointer;padding:12px 0;font-weight:600}.item{display:flex;align-items:center;text-align:left;width:100%;gap:13px;margin:10px 0}.item .art{width:80px;height:80px;border-radius:12px;flex:none}.item span{flex:1}body{overflow-wrap:anywhere}details{margin-top:10px}hr{border:0;border-top:1px solid #eee}#msg{color:#9e3522}
+body{padding-bottom:calc(30px + env(safe-area-inset-bottom))}input[type=checkbox]{width:21px;height:21px;vertical-align:middle;display:inline;margin:0 6px 0 0;accent-color:#215741}
+fieldset{min-width:0;margin:16px 0;border:1px solid #dedcd0;border-radius:16px;padding:0 12px}
+legend{font-weight:bold}fieldset details{margin:0}fieldset label{margin:10px 0}
+</style>
+<header inert><strong>Tisch<i>zeit</i></strong><button onclick="people()">Wer isst mit?</button></header>
+<p id="msg" role="status"></p><main></main><footer>Beispielgerichte · Profile bleiben in diesem Browser<br>Wortvergleich ohne KI · Zutaten selbst prüfen</footer>
+<script>
+const main=document.querySelector('main'), $=id=>document.getElementById(id)
+const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const key=s=>s.trim().replace(/\s+/g,' ').toLocaleLowerCase('de')
+const local=d=>new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,16)
+const date=s=>new Date(s).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'})
+let dishes=[],group=[],profiles=[],today='' ,veg=false,pos=0
+const examples=[
+ ['Schnitzel mit Kartoffeln','Schwein, Kartoffeln, Ei, Semmelbrösel, Zitrone','Fleisch','Die Panade nur leicht andrücken. Zitrone erst am Tisch dazugeben.',24,'liebt','Mia fand die knusprige Panade super.'],
+ ['Tomatenspaghetti','Spaghetti, Tomaten, Basilikum, Olivenöl','Vegetarisch','Etwas Nudelwasser für die Sauce aufheben.',14,'mag','Bitte mit extra Basilikum.'],
+ ['Kürbissuppe','Hokkaido, Zwiebeln, Ingwer, Gemüsebrühe, Sahne','Vegetarisch','Nächstes Mal nur halb so viel Ingwer.',8,'meidet','Zu scharf.'],
+ ['Lachs mit Dill','Lachs, Dill, Kartoffeln, Zitrone','Fisch','Dill erst beim Servieren dazugeben.',18,'mag','Mit extra Zitrone.'],
+ ['Erbsensuppe','Erbsen, Gemüsebrühe, Minze, Sahne','Vegetarisch','Ein paar Erbsen für die Garnitur aufheben.',2,'mag',''],
+ ['Pesto-Pasta','Spaghetti, Basilikum, Pinienkerne, Knoblauch, Olivenöl','Vegetarisch','Pesto erst nach dem Kochen unterheben.',32,'','']
+].map(([name,ingredients,type,note,days,rating,comment],art)=>({name,ingredients,type,checked:true,events:[{time:local(new Date(Date.now()-days*86400000)),note,art,person:'Mia',rating,comment}]}))
+function picture(e){
+ if(e.photo)return '<img class="art" alt="Kochfoto" src="'+e.photo+'">'
+ let a=e.art,s='',seed=444,r=n=>(seed=seed*16807%2147483647)/2147483647*n
+ const oval=(x,y,w,h,c,t=0)=>s+='<ellipse cx="'+x+'" cy="'+y+'" rx="'+w+'" ry="'+h+'" fill="'+c+'" transform="rotate('+t+' '+x+' '+y+')"/>'
+ oval(255,131,114,114,'#0002');oval(250,123,114,114,'#fdf9ea');oval(250,123,97,97,'#e3dac6');oval(250,125,94,94,a===4?'#84a445':a===2?'#e98427':'#f8f2df')
+ if(!a){
+ for(let i=0;i<11;i++){let x=235+r(70),y=73+r(64);oval(x,y,26,18,'#d7a443',r(80));oval(x,y-4,24,16,'#f8d67c',r(30))}
+ oval(224,137,61,72,'#913d14',-33);oval(224,134,59,71,'#ce6923',-33)
+ for(let i=0;i<530;i++){let t=r(6.28),d=r(59);oval(224+d*Math.cos(t),134+d*Math.sin(t),r(3),r(3),i%2?'#f4af48':'#ad4e19')}
+ oval(294,174,28,28,'#fdc930');oval(294,174,25,25,'#fff9ce')
+ for(let i=0;i<8;i++)s+='<path d="M296 175l20 1q-2 9-6 13Z" fill="#ffdb4a" transform="rotate('+45*i+' 294 174)"/>'
+ }else if(a===3){
+ for(let j=0;j<8;j++)oval(275+r(36),85+r(79),22,18,'#f2d077',r(80))
+ s+='<g transform="rotate(22 224 124)"><rect x="187" y="52" width="79" height="144" rx="20" fill="#e6805c"/>'
+ for(let y=64;y<194;y+=14)s+='<path d="M191 '+y+'q37 28 71 0" fill="none" stroke="#ffd5aa" stroke-width="4"/>'
+ s+='</g>'
+ }else if(a===1||a===5){
+ for(let i=0;i<82;i++)s+='<ellipse cx="'+(225+r(50))+'" cy="'+(100+r(48))+'" rx="58" ry="31" transform="rotate('+r(180)+' 250 123)" fill="none" stroke="'+(a===1?['#b7451b','#ffbc52','#e7862d']:['#809737','#c3cb57','#618637'])[i%3]+'" stroke-width="4"/>'
+ for(let i=0;i<13;i++)oval(198+r(100),75+r(93),13,10,a===1?'#c63018':'#547d27',r(180))
+ }else s+='<path d="M180 110C195 30 339 51 318 139S180 192 208 117S310 132 260 143" stroke="#fff1cd" stroke-width="6" fill="none"/>'
+ for(let i=0;i<26;i++)oval(199+r(111),74+r(96),4,2,'#496425',r(180))
+ for(let i=0;i<3;i++)oval(248+i*9,99+i*10,8,16,i===1?'#35612e':'#67983e',i*65)
+ return '<svg class="art" viewBox="0 0 500 248" preserveAspectRatio="xMidYMid slice" style="background:'+['#b5c7aa','#e9ad8c','#d4bf96','#abcacb','#e2c7af','#bdc8db'][a]+'"><path stroke="#fff5" stroke-width="95" d="M124 -20L10 268"/>'+s+'</svg>'
+}
+const last=d=>d.events[0], note=d=>d.events.find(e=>e.note)?.note
+function show(html){document.querySelector("header").inert=false;main.innerHTML=html;scrollTo(0,0)}
+const terms=s=>(s||'').split(/[,;\n]/).map(key).filter(Boolean)
+const groups={
+ zwiebel:'zwiebel zwiebeln schalotte schalotten zwibel zwibeln',
+ fisch:'fisch fische lachs thunfisch kabeljau seelachs forelle hering sardine sardellen makrele dorade zander',
+ fleisch:'fleisch schwein rind hähnchen huhn pute speck schinken lamm kalb wurst',
+ ei:'ei eier hühnerei eigelb eiweiß'
+}
+function contains(d,term){
+ const words=key(d.ingredients+' '+d.name+' '+d.type).match(/[\p{L}\d]+/gu)||[]
+ let t=term.replace(/^(kein(e|en)? |ohne )/,'')
+ if(groups.zwiebel.split(' ').includes(t))t='zwiebel'
+ if(t==='eier')t='ei'
+ if(t==='fische')t='fisch'
+ const forms=(groups[t]||t).split(' ')
+ if(!groups[t]&&t.includes(' '))return key(d.ingredients+' '+d.name).includes(t)
+ return words.some(w=>forms.some(x=>w===x||(x.length>2&&(w.includes(x)||x===t&&[w+'e',w+'n',w+'en',w+'s'].includes(x)))))
+}
+function evaluate(d,i){
+ const blocked=[],warnings=[],likes=[]
+ let score=0,fans=0,opposed=0
+ if(veg&&d.type!=='Vegetarisch')blocked.push('Nicht als vegetarisch bestätigt')
+ for(const p of [...group,{name:'Heute',avoid:today}]){
+  const before=warnings.length,points=score
+  const rating=d.events.find(e=>key(e.person)===key(p.name)&&e.rating)?.rating
+  if(group.includes(p)&&rating){
+   if(rating==='meidet')blocked.push(p.name+' mag dieses Gericht nicht')
+   else {score+=rating==='liebt'?2:1;likes.push('♥ '+p.name+' '+rating+' dieses Gericht')}
+  }
+  if(terms(p.avoid).length&&(!d.checked||!terms(d.ingredients).length))blocked.push(p.name+' – Zutaten noch prüfen')
+  for(const t of terms(p.avoid))if(contains(d,t))blocked.push(p.name+' – ohne '+t)
+  for(const t of terms(p.dislike))if(contains(d,t))warnings.push(p.name+' mag '+t+' nicht')
+  for(const t of terms(p.like))if(contains(d,t)){likes.push(p.name+' mag '+t);score++}
+  if(score>points)fans++
+  if(warnings.length>before)opposed++
+ }
+ return {d,i,fans,opposed,recent:Date.now()-new Date(last(d).time)<72*3600000,score,blocked,warnings,likes}
+}
+function choices(){
+ return dishes.map(evaluate).filter(v=>!v.blocked.length)
+ .sort((a,b)=>a.opposed-b.opposed||a.recent-b.recent||b.fans-a.fans||b.score-a.score||last(a.d).time.localeCompare(last(b.d).time))
+}
+function card(d){return '<h2>'+esc(d.name)+'</h2><p><small>'+d.type+' · '+d.events.length+'× gekocht · zuletzt '+date(last(d).time)+'</small></p>'+(note(d)?'<aside><b>Fürs nächste Mal</b>'+esc(note(d))+'</aside>':'') }
+function home(){
+ let c=choices(),v=c[pos%c.length]
+ show(`<h1>Was kochen wir heute?</h1><nav><button aria-pressed="${veg}" class="${veg?'on':''}" onclick="veg=!veg;pos=0;home()">${veg?'✓ ':''}Vegetarisch</button><button onclick="people()" class="${group.length?'on':''}">${group.length?esc(group.map(p=>p.name).join(', ')):'＋ Gäste'}</button><button onclick="day()" class="${today?'on':''}">${today?'Ohne '+esc(today):'+ Heute ohne …'}</button></nav>
+ ${group.some(p=>p.avoid||p.dislike||p.like||p.memo)?'<details><summary>Essenswünsche am Tisch</summary>'+group.map(p=>'<p><b>'+esc(p.name)+'</b> '+esc(summary(p))+'</p>').join('')+'</details>':''}
+ ${dishes.length>c.length?'<details><summary>Ausgeschlossen ('+(dishes.length-c.length)+')</summary>'+dishes.map(evaluate).filter(v=>v.blocked.length).map(v=>'<p><b>'+esc(v.d.name)+'</b> · '+esc(v.blocked.join(', '))+'</p>').join('')+'</details>':''}
+ ${v?editableCard(v,c.length):'<p>Kein passendes Gericht. Prüfe oben die Ausschlüsse oder ändere die Auswahl.</p>'}
+ <details><summary>Wie wird ausgewählt?</summary>Feste Ausschlüsse gelten für alle. Danach zählen möglichst wenige Abneigungen, Abwechslung nach den letzten drei Tagen und die Zahl der Fans. Bei Gleichstand entscheiden Vorlieben und der letzte Kochtermin.</details>`)
+}
+function day(){
+ show(`<h1>Was lassen wir weg?</h1><form id="filter"><label>Nur heute ohne<input id="omit" value="${esc(today)}" placeholder="Zwiebeln, Fisch"></label>
+ <nav>${['Zwiebeln','Fisch','Fleisch','Knoblauch','Sahne','Ei'].map(t=>'<button type="button" onclick="toggle(this)">'+t+'</button>').join('')}</nav>
+ <p><small>Zutaten antippen oder mit Kommas trennen. Der Wortvergleich erfasst nicht alle Varianten.</small></p>
+ <div class="row"><button type="button" onclick="today='';pos=0;home()">Zurücksetzen</button><button class="primary">Vorschlagen</button></div></form>`)
+ mark()
+ $('filter').onsubmit=e=>{e.preventDefault();today=$('omit').value.trim();pos=0;home()}
+ $('omit').oninput=mark
+}
+function mark(){document.querySelectorAll('#filter nav button').forEach(b=>b.classList.toggle('on',terms($('omit').value).includes(key(b.textContent))))}
+function toggle(b){
+ const t=key(b.textContent),values=terms($('omit').value)
+ $('omit').value=(values.includes(t)?values.filter(v=>v!==t):[...values,t]).join(', ')
+ mark()
+}
+function editableCard({d,i,likes,warnings,recent},n){
+ const k=pos%n,reason=[...warnings,...likes]
+ if(recent)reason.push('In den letzten drei Tagen gekocht')
+ if(!reason.length)reason.push('Zuletzt vor '+Math.round((Date.now()-new Date(last(d).time))/86400000)+' Tagen gekocht')
+ return `<article>${picture(last(d))}<section><div class="tag">${esc(reason.join(' · '))}</div>${card(d)}
+ <div class="row"><small>Idee ${k+1} von ${n}</small>${n>1?'<button class="primary" onclick="pos++;home()">'+(k===n-1?'Zur ersten Idee':'Andere Idee ↻')+'</button>':''}</div>
+ <details><summary>Zutaten & Rückmeldungen</summary>${esc(d.ingredients)}${feedback(d)}</details></section></article>`
+}
+function feedback(d){return d.events.filter(e=>e.rating||e.comment).map(e=>'<p>'+esc(e.person)+' · '+esc(e.comment||e.rating)+'</p>').join('')}
+const storageKey='tischzeit-demo-personen-v1'
+profiles=[{name:'Mia',like:'Kartoffeln'},{name:'Ben',avoid:'Zwiebeln',dislike:'Fisch',like:'Tomaten'}]
+try{profiles=JSON.parse(localStorage.getItem(storageKey))||profiles}catch{}
+function known(){
+ const all=new Map()
+ for(const d of dishes)for(const e of d.events)if(e.person)all.set(key(e.person),{name:e.person})
+ for(const p of profiles)all.set(key(p.name),p)
+ return [...all.values()]
+}
+const names=()=>'<datalist id="names">'+known().map(p=>'<option value="'+esc(p.name)+'">').join('')+'</datalist>'
+function summary(p){return [p.avoid&&'Ohne '+p.avoid,p.dislike&&'Mag nicht: '+p.dislike,p.like&&'Mag: '+p.like,p.memo].filter(Boolean).join(' · ')}
+function profile(p={}){
+ return `<fieldset class="profile"><legend>${p.name?`<label><input type="checkbox" class="active" ${group.some(g=>key(g.name)===key(p.name))?'checked':''}>${esc(p.name)}</label>`:'Neue Person'}</legend>
+ <input class="who" ${p.name?'type="hidden"':'placeholder="Name oder Spitzname" aria-label="Name"'} value="${esc(p.name)}">
+ <small>${esc(summary(p))}</small>
+ <details ${p.name?'':'open'}><summary>Essenswünsche</summary>
+ <label>Isst nicht · ausschließen<input class="avoid" placeholder="Zwiebeln, Sellerie" value="${esc(p.avoid)}"></label>
+ <label>Mag nicht · seltener vorschlagen<input class="dislike" placeholder="Fisch, Pilze" value="${esc(p.dislike)}"></label>
+ <label>Mag besonders<input class="like" placeholder="Tomaten, Basilikum" value="${esc(p.like)}"></label>
+ <label>Hinweis · nur zur Erinnerung<input class="memo" placeholder="Sauce separat servieren" value="${esc(p.memo)}"></label></details></fieldset>`
+}
+function people(){
+ show(`<h1>Wer isst mit?</h1><form id="guests"><small>Mia und Ben sind Beispielpersonen. Tippe auf einen Namen, um die Person auszuwählen.</small>
+ <label>Nur heute weglassen<input id="today" value="${esc(today)}" placeholder="z. B. Knoblauch, Fisch"></label>
+ <small>Zutaten durch Kommas trennen. Der Wortvergleich kennt nur einige Varianten. Bitte Zutaten selbst prüfen.</small>
+ <div id="rows">${known().map(profile).join('')}${profile()}</div>
+ <button type="button" onclick="$('rows').insertAdjacentHTML('beforeend',profile())">＋ Weitere Person</button>
+ <p><small>Neue Personen essen heute mit. Die Wünsche bleiben auf diesem Gerät gespeichert. Die Auswahl gilt bis zum Neuladen.</small></p>
+ <p id="issue" role="alert"></p><div class="row"><button type="button" onclick="home()">Zurück</button><button class="primary">Vorschlagen</button></div></form>`)
+
+ $('guests').onsubmit=e=>{
+  e.preventDefault()
+  const next=[],selected=[]
+  for(const row of document.querySelectorAll('.profile')){
+   const p={name:row.querySelector('.who').value.trim()}
+   for(const k of ['avoid','dislike','like','memo'])p[k]=row.querySelector('.'+k).value.trim()
+   if(!p.name&&!summary(p))continue
+   if(!p.name||next.some(g=>key(g.name)===key(p.name)))return $('issue').textContent='Bitte für jede Person einen eindeutigen Namen angeben.'
+   next.push(p)
+   if(row.querySelector('.active')?.checked??true)selected.push(p)
+  }
+  try{localStorage.setItem(storageKey,JSON.stringify(next))}catch{return $('issue').textContent='Profile konnten nicht gespeichert werden.'}
+  profiles=next;group=selected;today=$('today').value.trim();pos=0;home()
+ }
+}
+
+dishes=examples;home()
+</script></html>
