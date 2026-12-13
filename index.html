@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tischzeit · Was kochen wir heute?</title><meta name="theme-color" content="#faf7ef"><meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="/kitchen-assistant/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="Tischzeit">
-<link rel="apple-touch-icon" sizes="180x180" href="icons/borschtsch-180.png">
+<link rel="manifest" href="manifest.webmanifest?v=2">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/borschtsch-32.png">
 <link rel="icon" type="image/png" sizes="48x48" href="icons/borschtsch-48.png">
 <style>
@@ -27,7 +27,7 @@ input[type=datetime-local]{max-width:100%;appearance:none;min-height:44px}
 #options{background:#ffffffa8;padding:0 14px;border:1px solid #e6e3d6;border-radius:14px}
 #options nav{padding-bottom:10px}.book{display:block;margin:14px auto 0;background:none;border:0;text-decoration:underline}
 h1{font-size:clamp(26px,7vw,36px)}.art{height:clamp(160px,43vw,245px)}
-</style>
+</style></head><body>
 <header inert><div class="brand"><strong>Tisch<i>zeit</i></strong></div>
 <div class="actions"><button id="suggest" onclick="home()">Vorschlag</button><button id="capture" onclick="edit()">＋ Neu aufnehmen</button></div></header>
 <p id="msg" role="status"></p><main></main><footer>Fotos & Einträge nur in diesem Browser · Keine Sicherung<br>Wortvergleich ohne KI · Zutaten selbst prüfen</footer>
@@ -307,4 +307,4 @@ try{
   read.onsuccess=()=>{mine=read.result.sort((a,b)=>last(b).time.localeCompare(last(a).time));withExamples=!mine.length;refresh();home()}
  }
 }catch{fallback()}
-</script></html>
+</script></body></html>
